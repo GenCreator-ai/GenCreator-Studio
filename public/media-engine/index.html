@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#151414">
+<meta name="robots" content="noindex,nofollow">
+<title>Media Engine · GenCreator</title>
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header class="top">
+<a class="identity" href="./index.html" aria-label="GenCreator Media Engine home"><span class="mark" aria-hidden="true">G</span><span>GenCreator<small>Media Engine</small></span></a>
+<nav class="tabs" aria-label="Studio views">
+<button type="button" data-view="gallery" aria-current="page">Workspace</button>
+<button type="button" data-view="board">Storyboard</button>
+<button type="button" data-view="packs">Workflow packs</button>
+</nav>
+<div class="top-actions"><span class="live" id="environment"><i></i> Preview</span><button type="button" class="outline" id="export">Export <span aria-hidden="true">↓</span></button></div>
+</header>
+<div class="shell">
+<aside class="left" aria-label="Collections">
+<div class="aside-top"><div class="aside-heading">Collections</div><button type="button" class="text-button" id="newCollection" aria-label="New collection">+</button></div><div id="collections" class="collections"></div>
+<div class="left-bottom"><span class="aside-heading">Provider usage</span><strong id="usage">$0.00</strong><button type="button" class="text-button" id="connect" hidden>Connect operator access</button><button type="button" class="text-button" id="pricing">View plans</button></div>
+</aside>
+<main id="workspace" tabindex="-1">
+<section id="gallery">
+<div class="eyebrow" id="collectionKind"></div>
+<div class="title-row"><div><h1 id="collectionTitle"></h1><p class="subtitle" id="collectionMeta"></p></div><button type="button" class="outline compare-button" id="compare">Compare frames</button></div>
+<div class="stage" id="stage"></div>
+<div class="strip-heading"><h2>Frames</h2><span id="frameCount"></span></div>
+<div class="reel" id="frames"></div>
+</section>
+<section id="board" hidden><div class="eyebrow">Sequence</div><h1>Storyboard</h1><p class="subtitle" id="boardPack"></p><div class="board-list" id="shots"></div></section>
+<section id="packs" hidden><div class="eyebrow">Production templates</div><h1>Workflow packs</h1><div class="pack-grid" id="packList"></div></section>
+</main>
+<aside class="right" aria-label="Direction and review">
+<div class="inspector-heading"><div><div class="eyebrow">Creative direction</div><h2>Director’s desk</h2></div><span id="version" class="chip">v01</span></div>
+<div id="conversation" class="conversation" aria-live="polite"></div>
+<form id="direction"><label for="note" class="sr-only">Direction note</label><textarea id="note" name="direction" rows="2" maxlength="1800" required placeholder="Describe the next frame…" autocomplete="off"></textarea><button type="submit" class="accent">Save direction</button></form>
+<button type="button" class="text-button" id="suggestDirection" hidden>Ask for a shot suggestion</button>
+<div class="review"><div class="section-label">Frame review <span class="chip" id="reviewStatus">In review</span></div><label for="reviewNote" class="sr-only">Review notes</label><input id="reviewNote" maxlength="500" placeholder="Add a review note…" autocomplete="off"><div class="review-actions"><button type="button" class="outline" id="reject">Request changes</button><button type="button" class="outline" id="approve">Select frame</button></div></div>
+<button type="button" class="text-button" id="generation">Generation &amp; queue</button>
+</aside>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-title"><h2 id="modalTitle"></h2><button type="button" class="outline" id="close">Close</button></div><div id="modalContent"></div></dialog>
+<div class="notice" role="status" id="notice"></div>
+</body>
+</html>
