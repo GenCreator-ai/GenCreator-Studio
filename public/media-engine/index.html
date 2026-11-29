@@ -3,48 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#151414">
+<meta name="theme-color" content="#101011">
 <meta name="robots" content="noindex,nofollow">
-<title>Media Engine · GenCreator</title>
+<title>Director · GenCreator</title>
 <link rel="stylesheet" href="./studio.css">
 <script type="module" src="./studio.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#workspace">Skip to workspace</a>
 <header class="top">
-<a class="identity" href="./index.html" aria-label="GenCreator Media Engine home"><span class="mark" aria-hidden="true">G</span><span>GenCreator<small>Media Engine</small></span></a>
+<a class="identity" href="./index.html" aria-label="GenCreator director home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>GenCreator</span></a>
 <nav class="tabs" aria-label="Studio views">
-<button type="button" data-view="gallery" aria-current="page">Workspace</button>
-<button type="button" data-view="board">Storyboard</button>
+<button type="button" data-view="gallery" aria-current="page">Direct</button>
+<button type="button" data-view="board">Shot list</button>
 <button type="button" data-view="packs">Workflow packs</button>
 </nav>
-<div class="top-actions"><span class="live" id="environment"><i></i> Preview</span><button type="button" class="outline" id="export">Export <span aria-hidden="true">↓</span></button></div>
+<div class="top-actions"><span class="live" id="environment"><i></i> Preview</span><button type="button" class="outline export" id="export">Export <span aria-hidden="true">↓</span></button></div>
 </header>
-<div class="shell">
-<aside class="left" aria-label="Collections">
-<div class="aside-top"><div class="aside-heading">Collections</div><button type="button" class="text-button" id="newCollection" aria-label="New collection">+</button></div><div id="collections" class="collections"></div>
-<div class="left-bottom"><span class="aside-heading">Provider usage</span><strong id="usage">$0.00</strong><button type="button" class="text-button" id="connect" hidden>Connect operator access</button><button type="button" class="text-button" id="pricing">View plans</button></div>
-</aside>
 <main id="workspace" tabindex="-1">
-<section id="gallery">
-<div class="eyebrow" id="collectionKind"></div>
-<div class="title-row"><div><h1 id="collectionTitle"></h1><p class="subtitle" id="collectionMeta"></p></div><button type="button" class="outline compare-button" id="compare">Compare frames</button></div>
+<header class="project-bar">
+<div class="project-title"><div class="eyebrow" id="collectionKind"></div><h1 id="collectionTitle"></h1><p class="subtitle" id="collectionMeta"></p></div>
+<details class="projects" id="projectPicker"><summary><span class="icon project-icon" aria-hidden="true"></span> Projects <span aria-hidden="true">⌄</span></summary>
+<div class="project-popover"><div class="popover-heading"><span>Projects</span><button type="button" class="outline" id="newCollection">New project</button></div><div id="collections" class="collections"></div></div>
+</details>
+</header>
+<section id="gallery" class="screening" aria-label="Direct">
+<div class="screen">
+<div class="viewer">
+<div class="viewer-bar"><span class="viewer-name"><span class="icon monitor-icon" aria-hidden="true"></span> Viewport</span><div class="viewer-actions"><button type="button" class="quiet" id="compare">Compare frames</button><button type="button" class="quiet fit" id="fit" aria-pressed="false" aria-label="Fit frame"><span class="icon fit-icon" aria-hidden="true"></span></button></div></div>
 <div class="stage" id="stage"></div>
-<div class="strip-heading"><h2>Frames</h2><span id="frameCount"></span></div>
-<div class="reel" id="frames"></div>
-</section>
-<section id="board" hidden><div class="eyebrow">Sequence</div><h1>Storyboard</h1><p class="subtitle" id="boardPack"></p><div class="board-list" id="shots"></div></section>
-<section id="packs" hidden><div class="eyebrow">Production templates</div><h1>Workflow packs</h1><div class="pack-grid" id="packList"></div></section>
-</main>
-<aside class="right" aria-label="Direction and review">
-<div class="inspector-heading"><div><div class="eyebrow">Creative direction</div><h2>Director’s desk</h2></div><span id="version" class="chip">v01</span></div>
-<div id="conversation" class="conversation" aria-live="polite"></div>
-<form id="direction"><label for="note" class="sr-only">Direction note</label><textarea id="note" name="direction" rows="2" maxlength="1800" required placeholder="Describe the next frame…" autocomplete="off"></textarea><button type="submit" class="accent">Save direction</button></form>
-<button type="button" class="text-button" id="suggestDirection" hidden>Ask for a shot suggestion</button>
-<div class="review"><div class="section-label">Frame review <span class="chip" id="reviewStatus">In review</span></div><label for="reviewNote" class="sr-only">Review notes</label><input id="reviewNote" maxlength="500" placeholder="Add a review note…" autocomplete="off"><div class="review-actions"><button type="button" class="outline" id="reject">Request changes</button><button type="button" class="outline" id="approve">Select frame</button></div></div>
-<button type="button" class="text-button" id="generation">Generation &amp; queue</button>
-</aside>
+<div class="camera-bar">
+<button type="button" class="rehearse" id="rehearse"><span class="icon play-icon" aria-hidden="true"></span><span>Rehearse move</span></button>
+<div class="camera-settings" id="cameraSettings" aria-label="Shot controls"></div>
 </div>
+</div>
+<form id="direction" class="composer">
+<label for="note" class="sr-only">Direction note</label><textarea id="note" name="direction" rows="2" maxlength="1800" required placeholder="Direct this shot…" autocomplete="off"></textarea>
+<div class="composer-actions"><button type="button" class="reference" id="pinReference" aria-pressed="false"><span class="icon reference-icon" aria-hidden="true"></span><span id="referenceLabel">Use frame as reference</span></button><button type="submit" class="accent" id="sendDirection">Direct shot <span aria-hidden="true">↑</span></button></div>
+</form>
+<div class="inline-director" id="inlineDirector" hidden></div>
+<div class="strip"><div class="strip-heading"><h2>Frames</h2><span id="frameCount"></span></div><div class="reel" id="frames"></div></div>
+</div>
+<aside class="right" aria-label="Direction and review">
+<div class="inspector-heading"><h2>Director</h2><span id="version" class="chip">v01</span></div>
+<div class="brief" id="sceneBrief"></div>
+<div class="director-result" id="directorResult"><div id="conversation" class="conversation" aria-live="polite"></div><div id="starters" class="starters"></div><button type="button" class="text-button" id="suggestDirection" hidden>Ask for an AI suggestion</button></div>
+<div class="review"><div class="section-label">Frame review <span class="chip" id="reviewStatus">In review</span></div><details class="review-notes"><summary>Review note</summary><label for="reviewNote" class="sr-only">Review notes</label><input id="reviewNote" maxlength="500" placeholder="Add a review note…" autocomplete="off"></details><div class="review-actions"><button type="button" class="outline" id="reject">Request changes</button><button type="button" class="outline" id="approve">Select frame</button></div></div>
+<footer class="inspector-footer"><button type="button" class="text-button" id="generation">Generation &amp; queue <span aria-hidden="true">→</span></button><button type="button" class="text-button" id="connect" hidden>Connect operator access</button><button type="button" class="text-button" id="pricing">Plans</button><span class="sr-only" id="usage">$0.00</span></footer>
+</aside>
+</section>
+<section id="board" class="secondary-page" hidden><div class="section-head"><h2>Shot list</h2><p class="subtitle" id="boardPack"></p></div><div class="board-list" id="shots"></div></section>
+<section id="packs" class="secondary-page" hidden><div class="section-head"><h2>Workflow packs</h2></div><div class="pack-grid" id="packList"></div></section>
+</main>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-title"><h2 id="modalTitle"></h2><button type="button" class="outline" id="close">Close</button></div><div id="modalContent"></div></dialog>
 <div class="notice" role="status" id="notice"></div>
 </body>

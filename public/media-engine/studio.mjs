@@ -1,4 +1,5 @@
 import { packs, samples } from './studio-data.mjs'
+import { compareSettings, defaults, durations, lenses, motionFrames, movements, ratios, settingText, shotIntent, shotLabels, validateCard } from './director.mjs'
 
 const $ = id => document.getElementById(id)
 const node = (tag, text, className) => {
@@ -13,7 +14,7 @@ const button = (text, action, className = 'outline') => {
   element.addEventListener('click', action)
   return element
 }
-const fallback = { collection: 'signal', collections:[], packByCollection: {}, frameByCollection: {}, notes: {}, reviews: {}, comparisons: {} }
+const fallback = { collection: 'signal', collections:[], packByCollection: {}, frameByCollection: {}, notes: {}, reviews: {}, comparisons: {}, shots:{}, references:{}, fit:false }
 let state
 try { state = { ...fallback, ...JSON.parse(sessionStorage.getItem('gencreator-preview-v1') || '{}') } } catch { state = fallback }
 let view = 'gallery'
@@ -21,6 +22,7 @@ let token = ''
 let runtime = null
 let previewUrls = new Map()
 let noticeTimeout, refreshTimeout
+let rehearsal = null
 const apiRoot = '/api/media/'
 const allCollections = () => samples.concat(runtime ? runtime.collections ?? [] : state.collections)
 const current = () => allCollections().find(item => item.id === state.collection) ?? samples[0]
@@ -29,6 +31,19 @@ const frames = () => (current().images ?? []).concat((runtime?.assets ?? []).fil
   ...asset, src: previewUrls.get(asset.id), alt: asset.title, caption: asset.kind === 'video' ? 'Generated clip' : 'Studio frame', origin: asset.model || 'Imported master',
 })))
 const selected = () => frames().find(frame => frame.id === state.frameByCollection[current().id]) ?? frames()[0]
+const activeShot = () => selected()?.id ?? 'open-shot'
+const selectedReference = () => frames().find(frame => frame.id === state.references[current().id])
+const cameraOptions = {movement:movements, lens:lenses, duration:durations, ratio:ratios}
+const compact = matchMedia('(max-width: 680px)')
+const starterPrompts = [
+  ['Slow push-in','Dolly in on a 50 mm lens over 6 seconds. Keep the silhouette and light direction.'],
+  ['Vertical cut','Frame this in 9:16, lock the camera at 35 mm, and hold for 4 seconds.'],
+]
+const shotSettings = (id = activeShot()) => ({
+  ...defaults,
+  ...(id === 'open-shot' && { movement:'Locked' }),
+  ...(state.shots[current().id]?.[id] ?? {}),
+})
 const review = frame => frame.review ?? state.reviews[frame.id] ?? { state: 'pending' }
 const money = micros => new Intl.NumberFormat('en-US', { style:'currency', currency:'USD', maximumFractionDigits:6 }).format(micros / 1e6)
 
@@ -54,20 +69,22 @@ function image(frame, decorative = false, priority = false) {
   if (priority) media.fetchPriority = 'high'
   return media
 }
-function choose(id) {
+function choose(id, focus = true) {
   state.frameByCollection[current().id] = id
   save()
   drawGallery()
   drawReview()
-  $('frames').querySelector('[aria-pressed=true]')?.focus()
+  drawDirection(false)
+  if (focus) $('frames').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
 }
 function drawCollections() {
   $('collections').replaceChildren(...allCollections().map(item => {
     const itemButton = button('', () => {
       state.collection = item.id
+      $('projectPicker').open = false
       save()
       draw()
-      $('collections').querySelector('[aria-pressed=true]')?.focus()
+      $('projectPicker').querySelector('summary').focus()
     }, 'collection')
     const words = node('div', item.title)
     words.append(node('span', item.subtitle))
@@ -78,33 +95,39 @@ function drawCollections() {
   }))
 }
 function drawGallery() {
+  stopRehearsal()
   const collection = current()
   const selectedFrame = selected()
+  const reference = selectedReference()
   $('collectionKind').textContent = collection.subtitle
   $('collectionTitle').textContent = collection.title
   $('collectionMeta').textContent = collection.meta
   $('compare').disabled = frames().length < 2
-  const compareFrame = selectedFrame && state.comparisons[collection.id] && frames().find(frame => frame.id !== selectedFrame.id)
+  const compareFrame = selectedFrame && state.comparisons[collection.id] && (
+    reference && reference.id !== selectedFrame.id ? reference : frames().find(frame => frame.id !== selectedFrame.id)
+  )
   $('compare').setAttribute('aria-pressed', String(Boolean(compareFrame)))
   $('compare').textContent = compareFrame ? 'Close comparison' : 'Compare frames'
   const panes = [selectedFrame, compareFrame].filter(Boolean).map((frame, index) => {
     const holder = node('figure', '', 'stage-pane')
+    const picture = node('div','','frame-picture')
     const caption = node('figcaption')
     const captionCopy = node('div')
     captionCopy.append(node('strong', frame.title), node('small', frame.caption))
     caption.append(captionCopy, node('span', index ? 'Reference' : frame.origin, 'chip'))
     if (frame.kind === 'video') {
+      holder.dataset.media = 'video'
       const player = node('video')
       player.controls = true
       player.playsInline = true
       player.preload = 'metadata'
       player.src = frame.src
       player.setAttribute('aria-label', frame.title + ' silent motion study')
-      holder.append(player)
+      picture.append(player)
     } else {
-      holder.append(image(frame, false, index === 0))
+      picture.append(image(frame, false, index === 0))
     }
-    holder.append(caption)
+    holder.append(picture,caption)
     return holder
   })
   $('stage').replaceChildren(...panes)
@@ -115,36 +138,143 @@ function drawGallery() {
     $('stage').append(empty)
   }
   $('frameCount').textContent = frames().length + ' frames'
-  $('frames').replaceChildren(...frames().map(frame => {
+  $('frames').replaceChildren(...frames().map((frame, index) => {
     const tile = button('', () => choose(frame.id), 'frame')
     tile.setAttribute('aria-pressed', String(frame.id === selectedFrame.id))
-    tile.append(frame.kind === 'video' ? node('span', '▶', 'video-thumb') : image(frame, true), node('span', frame.title))
+    const count = node('small', String(index + 1).padStart(2,'0'))
+    count.setAttribute('aria-hidden','true')
+    tile.append(frame.kind === 'video' ? node('span', '▶', 'video-thumb') : image(frame, true), count, node('span', frame.title))
     return tile
   }))
+  $('fit').setAttribute('aria-pressed',String(state.fit))
+  $('stage').dataset.fit = String(state.fit)
+  $('pinReference').disabled = !selectedFrame || selectedFrame.kind === 'video'
+  $('pinReference').setAttribute('aria-pressed',String(Boolean(reference)))
+  $('referenceLabel').textContent = reference ? 'Reference: ' + reference.title : 'Use frame as reference'
+  $('referenceLabel').title = reference ? 'Click to change or remove this reference' : ''
+  drawCamera()
+}
+function drawCamera() {
+  const settings = shotSettings()
+  $('stage').dataset.framing = settings.ratio
+  $('rehearse').disabled = !selected() || selected().kind === 'video' || settings.movement === 'Locked' ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  $('cameraSettings').replaceChildren(...Object.keys(cameraOptions).map(key => {
+    const control = button('', () => editSetting(key), 'camera-control')
+    control.dataset.setting = key
+    control.append(node('span',shotLabels[key]),node('strong',settingText(key,settings[key])))
+    return control
+  }))
+}
+function setShot(id, patch, renderDirection = true) {
+  const safe = validateCard({type:'shot-plan',frameId:id,settings:patch})
+  if (!safe) return
+  const shots = state.shots[current().id] ?? {}
+  state.shots[current().id] = {...shots,[id]:{...shots[id],...safe.settings}}
+  save()
+  stopRehearsal()
+  drawCamera()
+  if (renderDirection) drawDirection(false)
+}
+function editSetting(key) {
+  dialog(shotLabels[key], stack => {
+    const choices = node('div','','option-grid')
+    for (const value of cameraOptions[key]) {
+      const option = button(settingText(key,value), () => {
+        $('modal').close()
+        setShot(activeShot(),{[key]:value})
+        $('cameraSettings').querySelector('[data-setting="' + key + '"]').focus()
+      })
+      option.setAttribute('aria-pressed',String(shotSettings()[key] === value))
+      choices.append(option)
+    }
+    stack.append(choices)
+  })
+}
+function rehearsalLabel(playing) {
+  $('rehearse').setAttribute('aria-pressed',String(playing))
+  $('rehearse').lastElementChild.textContent = playing ? 'Stop rehearsal' : 'Rehearse move'
+}
+function stopRehearsal() {
+  rehearsal?.cancel()
+  rehearsal = null
+  rehearsalLabel(false)
+}
+function rehearse() {
+  if (rehearsal) { stopRehearsal(); return }
+  const image = $('stage').querySelector('img:not([hidden])')
+  const settings = shotSettings()
+  if (!image || $('rehearse').disabled) return
+  if ($('stage').querySelectorAll('.stage-pane').length > 1) {
+    state.comparisons[current().id] = false
+    save()
+    drawGallery()
+    rehearse()
+    return
+  }
+  const animation = image.animate(motionFrames(settings.movement).map(transform => ({transform})),{
+    duration:settings.duration * 1000,easing:'ease-in-out',
+  })
+  rehearsal = animation
+  rehearsalLabel(true)
+  animation.addEventListener('finish',() => { if (rehearsal === animation) stopRehearsal() },{once:true})
 }
 function notes() { return (runtime ? runtime.directions?.[current().id] : state.notes[current().id]) ?? [] }
 function constraints() { return [...pack().constraints,...(current().constraints ? [current().constraints] : [])] }
-function drawDirection() {
-  const opening = node('div', '', 'message')
-  opening.append(node('strong', pack().name), node('p', pack().brief))
+function renderToolCard(note, index) {
+  const frameId = note.frameId ?? frames().find(frame => frame.title === note.frame)?.id ?? 'open-shot'
+  const spec = shotIntent(note.text,{frameId})
+  const card = node('article','','tool-card')
+  card.append(node('h3',spec.type === 'shot-plan' ? 'Shot proposal' : 'Direction attached'),node('p',note.frame))
+  if (spec.type === 'direction-note') return card
+  const values = node('div','','tool-values')
+  for (const [key,value] of Object.entries(spec.settings)) values.append(node('span',settingText(key,value),'chip'))
+  const applied = compareSettings(shotSettings(spec.frameId),spec.settings)
+  const actions = node('div','','tool-actions')
+  const apply = button(applied ? 'Applied to shot' : 'Apply to shot',() => {
+    if (frames().some(frame => frame.id === spec.frameId)) choose(spec.frameId,false)
+    setShot(spec.frameId,spec.settings)
+    $('conversation').querySelector('[data-revision="' + index + '"]')?.focus({preventScroll:true})
+    toast('Shot settings updated')
+  })
+  apply.disabled = applied
+  card.tabIndex = -1
+  card.dataset.revision = index
+  actions.append(apply,button('Shot list',() => setView('board'),'quiet'))
+  card.append(values,actions)
+  return card
+}
+function drawDirection(scroll = true) {
+  const brief = $('sceneBrief')
+  const checksPanel = node('details')
+  checksPanel.append(node('summary','Creative constraints'))
   const checks = node('ul', '', 'constraints')
   for (const constraint of constraints()) checks.append(node('li', constraint))
-  opening.append(checks)
+  checksPanel.append(checks)
+  checksPanel.open = brief.querySelector('details')?.open ?? false
+  brief.replaceChildren(node('strong',pack().name),node('p',pack().brief),checksPanel)
   const messages = notes().flatMap((entry, index) => {
     const user = node('div', '', 'message')
     user.dataset.author = 'You'
     user.append(node('strong', 'You'), node('p', entry.text))
-    const response = node('div', '', 'message')
-    response.append(node('strong', 'Direction ' + String(index + 2).padStart(2, '0')), node('p', 'Saved for ' + entry.frame + '. Carry forward: ' + entry.constraints.join(' · ') + '.'))
+    const response = renderToolCard(entry,index)
     const suggestion = entry.suggestion
     if (!suggestion) return [user,response]
     const model = node('div','','message')
     const status = suggestion.state === 'requested' ? 'Suggestion requested' : 'Suggestion unavailable'
     model.append(node('strong','Director suggestion'),node('p',suggestion.text ?? status))
-    return [user,response,model]
+    if (!suggestion.text) return [user,response,model]
+    const spec = shotIntent(suggestion.text,{frameId:entry.frameId ?? 'open-shot'})
+    return spec.type === 'shot-plan' ? [user,response,model,renderToolCard({...entry,text:suggestion.text},index + '-ai')] : [user,response,model]
   })
-  $('conversation').replaceChildren(opening, ...messages)
-  $('conversation').scrollTop = $('conversation').scrollHeight
+  const thread = $('conversation')
+  const previousTop = thread.scrollTop
+  thread.replaceChildren(...messages)
+  thread.scrollTop = scroll ? thread.scrollHeight : previousTop
+  $('starters').replaceChildren(...(notes().length ? [] : starterPrompts.map(([label,prompt]) => button(label,() => {
+    $('note').value = prompt
+    $('note').focus()
+  },'quiet'))))
   $('version').textContent = 'v' + String(notes().length + 1).padStart(2, '0')
   $('suggestDirection').hidden = !runtime?.directionAssistant || !notes().length || Boolean(notes().at(-1)?.suggestion)
 }
@@ -163,8 +293,12 @@ function drawBoard() {
     const row = node('article', '', 'shot')
     const copy = node('div')
     const frame = frames()[index]
-    copy.append(node('h2', shot), node('p', frame ? frame.title + ' · ' + (review(frame).state === 'selected' ? 'selected' : 'ready for review') : 'Open shot'))
-    row.append(node('span', String(index + 1).padStart(2, '0'), 'chip'), copy)
+    const settings = shotSettings(frame?.id ?? 'open-shot')
+    copy.append(node('h3', shot), node('p', frame ? frame.title + ' · ' + (review(frame).state === 'selected' ? 'selected' : 'ready for review') : 'Open shot'))
+    const tags = node('div','','tool-values')
+    for (const key of Object.keys(cameraOptions)) tags.append(node('span',settingText(key,settings[key]),'chip'))
+    copy.append(tags)
+    row.append(frame?.src && frame.kind !== 'video' ? image(frame,true) : node('span', String(index + 1).padStart(2, '0'), 'chip'), copy)
     if (frame) row.append(button('Open frame', () => { setView('gallery'); choose(frame.id) }))
     return row
   }))
@@ -198,6 +332,7 @@ function drawPacks() {
   }))
 }
 function setView(next) {
+  if (next !== 'gallery') stopRehearsal()
   view = next
   for (const tab of document.querySelectorAll('[data-view]')) {
     if (tab.dataset.view === view) tab.setAttribute('aria-current', 'page')
@@ -206,6 +341,13 @@ function setView(next) {
   for (const section of ['gallery','board','packs']) $(section).hidden = section !== view
   if (view === 'board') drawBoard()
   if (view === 'packs') drawPacks()
+}
+function fitDirector() {
+  const panel = $('directorResult')
+  const inline = $('inlineDirector')
+  inline.hidden = !compact.matches
+  if (compact.matches) inline.append(panel)
+  else $('sceneBrief').after(panel)
 }
 function draw() {
   drawCollections()
@@ -232,7 +374,8 @@ function exportJson() {
   const manifest = {
     schema: 'gencreator.media-export.v1', createdAt: new Date().toISOString(),
     collection: { id:collection.id, title:collection.title }, workflow:packConfig,
-    revisions: notes(), storyboard: packConfig.shots.map((shot, index) => ({ shot, frameId: frames()[index]?.id ?? null })),
+    revisions: notes(), referenceId:selectedReference()?.id ?? null,
+    storyboard: packConfig.shots.map((shot, index) => ({ shot, frameId: frames()[index]?.id ?? null, camera:shotSettings(frames()[index]?.id ?? 'open-shot') })),
     selected: frames().filter(frame => review(frame).state === 'selected').map(({id,title,rights,origin,sha256}) => ({id,title,rights,origin,sha256,review:review({id,review:frames().find(x=>x.id===id).review})})),
     usage: runtime?.usage ?? { committedMicroUsd:0, currency:'USD', basis:'preview' },
     deliveryRecords: (runtime?.usageRecords ?? []).filter(record => record.collection === collection.id),
@@ -373,9 +516,9 @@ function deliveryFor(frame) {
 function generation() {
   dialog('Generation & queue', stack => {
     if (!runtime) {
-      stack.append(node('p', 'Preview has no provider access. Open a workflow pack to prepare a production prompt.'))
+      stack.append(node('p', 'Export the current direction, camera plan and reference for your production workflow.'))
       const download = button('Download prompt', () => {
-        const url = URL.createObjectURL(new Blob([pack().prompt, '\n\n', ...notes().map(note => note.text + '\n')], {type:'text/plain'}))
+        const url = URL.createObjectURL(new Blob([productionPrompt()], {type:'text/plain'}))
         const link = node('a'); link.href = url; link.download = pack().id + '-prompt.txt'; link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
       })
@@ -402,11 +545,12 @@ function generation() {
     form.addEventListener('submit', async event => {
       event.preventDefault(); submit.disabled = true
       try {
+        const reference = selectedReference() ?? frame
         await api('jobs', { method:'POST', body:{
           id:crypto.randomUUID(), collection:current().id, title:pack().name, model:profile.value,
-          count:Number(count.value), reference:frame?.sha256 && review(frame).state === 'selected' ? frame.id : null,
+          count:Number(count.value), reference:reference?.sha256 && review(reference).state === 'selected' ? reference.id : null,
           packId:pack().id,
-          revision:notes().length + 1, prompt:[pack().prompt,current().constraints,...notes().map(note => note.text)].filter(Boolean).join('\n').slice(0,4000),
+          revision:notes().length + 1, prompt:productionPrompt().slice(0,4000),
         } })
         await refresh(); drawQueue(queue); toast('Batch queued')
       } catch(error) { toast(error.message) }
@@ -415,6 +559,15 @@ function generation() {
     stack.append(form, upload, queue)
     drawQueue(queue)
   })
+}
+function productionPrompt() {
+  const camera = Object.entries(shotSettings()).map(([key,value]) => shotLabels[key] + ' ' + settingText(key,value)).join(' · ')
+  const reference = selectedReference()
+  return [
+    pack().prompt,current().constraints,'Camera plan: ' + camera,
+    reference && 'Reference in this workspace: ' + reference.title,
+    ...notes().filter(note => note.frameId ? note.frameId === activeShot() : note.frame === selected()?.title).map(note => note.text),
+  ].filter(Boolean).join('\n')
 }
 function uploadReference() {
   dialog('Import reference', stack => {
@@ -437,6 +590,7 @@ function uploadReference() {
   })
 }
 function createCollection() {
+  $('projectPicker').open = false
   dialog('New collection', stack => {
     const form = node('form','','modal-stack')
     const title = node('input'); title.name = 'title'; title.required = true; title.maxLength = 70
@@ -460,7 +614,7 @@ function createCollection() {
           state.collections.push(entry)
         }
         state.collection = entry.id; save(); setView('gallery'); draw(); $('modal').close()
-        $('collections').querySelector('[aria-pressed=true]')?.focus()
+        $('projectPicker').querySelector('summary').focus()
       } catch(error) { toast(error.message) }
       finally { submit.disabled = false }
     })
@@ -489,13 +643,38 @@ for (const tab of document.querySelectorAll('[data-view]')) tab.addEventListener
 $('compare').addEventListener('click', () => {
   state.comparisons[current().id] = !state.comparisons[current().id]; save(); drawGallery()
 })
+$('fit').addEventListener('click',() => { state.fit = !state.fit; save(); drawGallery() })
+$('rehearse').addEventListener('click',rehearse)
+$('pinReference').addEventListener('click',() => {
+  const frame = selected()
+  if (!frame || frame.kind === 'video') return
+  if (selectedReference()?.id === frame.id) delete state.references[current().id]
+  else state.references[current().id] = frame.id
+  save(); drawGallery()
+})
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',() => { stopRehearsal(); drawCamera() })
+compact.addEventListener('change',fitDirector)
+$('note').addEventListener('keydown',event => {
+  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !$('sendDirection').disabled) {
+    event.preventDefault(); $('direction').requestSubmit()
+  }
+})
+$('projectPicker').addEventListener('keydown',event => {
+  if (event.key === 'Escape' && $('projectPicker').open) {
+    $('projectPicker').open = false
+    $('projectPicker').querySelector('summary').focus()
+  }
+})
+document.addEventListener('click',event => {
+  if (!$('projectPicker').contains(event.target)) $('projectPicker').open = false
+})
 $('direction').addEventListener('submit', async event => {
   event.preventDefault()
   const text = $('note').value.trim()
   if (!text) return
-  const button = event.currentTarget.querySelector('button')
-  button.disabled = true
-  const note = {text,frame:selected()?.title ?? 'Open shot',pack:pack().id,constraints:constraints(),createdAt:new Date().toISOString()}
+  const submit = $('sendDirection')
+  submit.disabled = true
+  const note = {text,frame:selected()?.title ?? 'Open shot',frameId:activeShot(),referenceId:selectedReference()?.id ?? null,pack:pack().id,constraints:constraints(),createdAt:new Date().toISOString()}
   try {
     if (notes().length >= 30) throw Error('This collection has reached its direction revision limit.')
     if (runtime) {
@@ -505,9 +684,9 @@ $('direction').addEventListener('submit', async event => {
       state.notes[current().id] = [...notes(),note]
       drawDirection()
     }
-    $('note').value = ''; save(); toast('Direction saved')
+    $('note').value = ''; save(); toast('Direction added to shot')
   } catch(error) { toast(error.message) }
-  finally { button.disabled = false }
+  finally { submit.disabled = false }
 })
 $('approve').addEventListener('click', () => reviewFrame('selected'))
 $('reject').addEventListener('click', () => reviewFrame('changes'))
@@ -526,5 +705,6 @@ $('suggestDirection').addEventListener('click',async event => {
 $('newCollection').addEventListener('click',createCollection)
 $('generation').addEventListener('click', generation)
 $('pricing').addEventListener('click', pricing)
+fitDirector()
 draw()
 api('config').then(config => { $('connect').hidden = !config.operator }).catch(() => {})

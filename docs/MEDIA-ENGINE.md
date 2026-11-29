@@ -4,7 +4,9 @@ The preview opens from GenCreator Studio at `/studio` and directly at `/media-en
 
 ## Review flow
 
-Create or choose a collection, select a storyboard frame, and open the comparison. Direction notes snapshot the active workflow and constraints. Choose a frame or request changes. Export downloads a production manifest with the selected frame IDs, direction revisions, review notes and recorded commercial destinations. Preview collections and selections stay in the current browser tab. A configured operator may explicitly request one model suggestion per saved revision.
+Open a project and select a frame. Pin a reference, then direct the shot from beneath the viewport. A direction such as “Pan left on a 50 mm lens for six seconds, framed in 9:16” produces a proposal with editable camera values. Apply it to the frame, preview the aspect crop and rehearse the move on the still. Use the shot list to review settings across the sequence and export the manifest with camera plans, references, direction revisions and review notes.
+
+The public preview extracts supported camera values locally and keeps projects and selections in the current tab. A configured operator may request one model suggestion per saved revision. The director renders a validated catalog of shot and direction cards using the typed tool-result pattern from [OpenGenerativeUI](https://github.com/CopilotKit/OpenGenerativeUI) and the component catalog approach from [json-render](https://github.com/vercel-labs/json-render). Shot cards apply only supported settings. Render admission remains an explicit operator action.
 
 In an operator deployment, connect with the workspace token. Import an owned image into the active collection and review the exact digest. The video model and character or product workflows require an approved still. Use the queue to reserve a batch of one to three outputs. Canceling a batch releases unsubmitted reservations and requests cancellation of an in-flight video where the provider permits it. A submitted request retains its conservative commitment. A completed output may be selected for use and delivered via a ten-minute original link or a WebP crop. The engine records the declared commercial destination against the master hash. Accepting a generated output updates the cost-per-accepted-asset upper bound. USD commitments must be reconciled against the provider invoice.
 
@@ -21,7 +23,7 @@ In an operator deployment, connect with the workspace token. Import an owned ima
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
-node --test tests/media-engine.test.mjs
+node --test tests/*.test.mjs
 ```
 
 Use the included REST deployer with a Cloudflare token scoped to Workers Scripts Write and the target R2 bucket. Choose an existing private bucket. First deploy with an unused Worker name, or redeploy the same Media Engine Worker. The first deployment applies the SQLite Durable Object migration. The Worker exposes only the two explicitly included static preview images from R2. Use the Cloudflare secret manager for `MEDIA_TOKEN`, `MEDIA_SIGNING_KEY` and any provider key. Give the signing key at least 32 random bytes and use a distinct operator token. Keep an owner-only credential per independent deployment.

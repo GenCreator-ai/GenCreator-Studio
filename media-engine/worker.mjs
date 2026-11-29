@@ -200,7 +200,8 @@ export class MediaDesk {
       const key = 'direction:' + input.collection
       const revisions = await tx.get(key) ?? []
       if (input.expected !== revisions.length || revisions.length >= 30) return json({error:'Direction changed or reached its limit.'},409)
-      const revision = {text,frame:message(input.frame,80),pack:input.pack,constraints:Array.isArray(input.constraints)
+      const clipRef = value => typeof value === 'string' && /^[a-z0-9-]{1,100}$/i.test(value) ? value : null
+      const revision = {text,frame:message(input.frame,80),frameId:clipRef(input.frameId),referenceId:clipRef(input.referenceId),pack:input.pack,constraints:Array.isArray(input.constraints)
         ? input.constraints.slice(0,6).map(value => message(value,500)).filter(Boolean) : [],createdAt:new Date().toISOString(),version:revisions.length+2}
       await tx.put(key,[...revisions,revision])
       return json(revision,201)

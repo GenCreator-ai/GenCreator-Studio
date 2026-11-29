@@ -28,7 +28,7 @@ if (existing && !existing.bindings?.some(binding => binding.name === 'MEDIA_DESK
 }
 const previewRoot = new URL('../public/media-engine/',import.meta.url)
 const serverRoot = new URL('../media-engine/',import.meta.url)
-const files = {'index.html':'text/html; charset=utf-8','studio.css':'text/css; charset=utf-8','studio-data.mjs':'text/javascript; charset=utf-8','studio.mjs':'text/javascript; charset=utf-8'}
+const files = {'index.html':'text/html; charset=utf-8','studio.css':'text/css; charset=utf-8','studio-data.mjs':'text/javascript; charset=utf-8','studio.mjs':'text/javascript; charset=utf-8','director.mjs':'text/javascript; charset=utf-8'}
 const staticFiles = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([name,type]) =>
   [name,{type,text:await readFile(new URL(name,previewRoot),'utf8')}]
 )))
