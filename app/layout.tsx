@@ -7,11 +7,11 @@ export const metadata: Metadata = {
     template: '%s · GenCreator Studio',
   },
   description:
-    'The Vercel template that runs on a Creator Intelligence System (CIS) instance. Capture, strategy, production, distribution, and learning — with cryptographic attestation on every output.',
+    'Open-source Next.js studio template for the Creator Intelligence System (CIS). Author in your agent workspace, audit brand voice, adapt channels, and inspect SHA-256 attestation payloads with zero required env vars.',
   metadataBase: new URL('https://gencreator-studio.vercel.app'),
   openGraph: {
     title: 'GenCreator Studio',
-    description: 'Sovereign content studio. Open-source, MIT, bootable.',
+    description: 'Open-source content studio and attestation template on CIS. MIT licensed.',
     url: 'https://gencreator-studio.vercel.app',
     siteName: 'GenCreator Studio',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'GenCreator Studio',
-    description: 'Sovereign content studio. Open-source, MIT, bootable.',
+    description: 'Open-source content studio and attestation template on CIS. MIT licensed.',
   },
 }
 
@@ -36,7 +36,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen bg-void text-ink antialiased">{children}</body>
+      <body className="min-h-screen bg-void text-ink antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-tech-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-void"
+        >
+          Skip to content
+        </a>
+        {children}
+      </body>
     </html>
   )
 }
