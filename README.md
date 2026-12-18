@@ -58,6 +58,8 @@ GenCreator Studio is a Next.js 16 + Tailwind template. It is the reference galle
 
 ## Quick start
 
+Open `/studio` → **Media Engine** for frame review, storyboards, and six packaged creative workflows. See the [Media Engine setup and provider guide](docs/MEDIA-ENGINE.md) for the Cloudflare deployment and commercial package.
+
 ```bash
 # 1. Use as template
 gh repo create my-studio --template frankxai/GenCreator-Studio --public

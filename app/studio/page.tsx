@@ -18,6 +18,16 @@ export default function StudioPage() {
         </p>
       </header>
 
+      <section className="rounded-2xl border border-border bg-space/40 p-8">
+        <h2 className="font-display text-xl font-semibold text-ink">Media Engine</h2>
+        <p className="mt-2 max-w-xl text-sm text-ink-muted">
+          Review frames, build a storyboard, and export the creative brief.
+        </p>
+        <a href="/media-engine/index.html" className="mt-4 inline-block rounded px-1 py-2 text-sm text-tech-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2">
+          Open Media Engine
+        </a>
+      </section>
+
       <section className="rounded-2xl border border-dashed border-border bg-space/40 p-8 text-center">
         <p className="text-sm text-ink-muted">
           The studio dashboard is not built yet. This alpha template ships the landing page and this placeholder. Track progress in{' '}
